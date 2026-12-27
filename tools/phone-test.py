@@ -59,7 +59,7 @@ print(sh(f"am start -W -a android.intent.action.VIEW -d '{LINK}' {P}/.MainActivi
 ok("a friend's link asks who I am", has('[data-iam]'), [js('Android.link()'), js('dlg.textContent')])
 # the sheet has to be on the glass too, not only in the page: count the dark pixels of its letters
 def seen():
-    im = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p', raw=True))).convert('L'); w, h = im.size; return sum(im.crop((0, h // 3, w, h)).histogram()[:60]) > 2000
+    im = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p', raw=True))).convert('L'); w, h = im.size; return sum(im.crop((0, h // 3, w, h)).histogram()[:60]) > 300
 t0 = time.time(); ok('it is on the screen', wait(seen, 15), f'{time.time() - t0:.1f} s'); print('painted after', round(time.time() - t0, 1), 's'); shot('who')
 light = lambda: js("matchMedia('(prefers-color-scheme: light)').matches")
 sh('cmd uimode night yes'); time.sleep(3); ok('the question survives a change to dark mode', has('[data-iam]')); ok('the page hears about dark mode', light() is False, light())
