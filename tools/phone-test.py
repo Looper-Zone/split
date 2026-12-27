@@ -54,6 +54,7 @@ sh('pm disable-user --user 0 com.google.android.gms; pm disable-user --user 0 co
 print(adb('install', '-r', '-g', APK)); adb('logcat', '-c')
 perms = re.findall(r'android\.permission\.\S+', sh(f'dumpsys package {P}')); ok('no permissions asked', not perms, perms[:8])
 
+sh(f'am start -W -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:{P}'); time.sleep(3); shot('icon'); sh('input keyevent BACK'); time.sleep(2)
 print(sh(f"am start -W -a android.intent.action.VIEW -d '{LINK}' {P}/.MainActivity")); attach(); print('WebView', js('navigator.userAgent'))
 ok("a friend's link asks who I am", has('[data-iam]'), [js('Android.link()'), js('dlg.textContent')]); shot('who')
 light = lambda: js("matchMedia('(prefers-color-scheme: light)').matches")
