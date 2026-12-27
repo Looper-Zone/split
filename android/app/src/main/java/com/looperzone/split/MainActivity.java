@@ -27,12 +27,13 @@ public class MainActivity extends Activity {
   private WebView web;
   private String pending;
   private ValueCallback<Uri[]> picker;
-  private volatile String link = "";                        // a friend's link that the page has not seen yet
+  private volatile String link = "";                        // a friend's link, kept until the page says it is done with it
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
     if (b == null) { take(getIntent()); new Thread(() -> Outbox.clean(getApplicationContext())).start(); }
+    else link = b.getString("link", ""); // the phone may start this screen again at any time, for example when dark mode changes
     web = new WebView(this);
     web.setBackgroundColor(getColor(R.color.bg));
     web.getSettings().setJavaScriptEnabled(true);
@@ -74,6 +75,8 @@ public class MainActivity extends Activity {
     if (!link.isEmpty()) web.evaluateJavascript("window.lzIncoming&&lzIncoming()", null);
   }
 
+  @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("link", link); }
+
   private void take(Intent i) {
     if (i != null && Intent.ACTION_VIEW.equals(i.getAction()) && i.getDataString() != null && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) link = i.getDataString();
   }
@@ -105,8 +108,8 @@ public class MainActivity extends Activity {
   }
 
   private class Bridge {
-    /** Given once. */
-    @JavascriptInterface public String link() { String l = link; link = ""; return l; }
+    @JavascriptInterface public String link() { return link; }
+    @JavascriptInterface public void linkDone() { link = ""; }
     @JavascriptInterface public void shareText(String text) { runOnUiThread(() -> share(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))); }
     @JavascriptInterface public void sharePng(String name, String base64) {
       try {
