@@ -56,7 +56,12 @@ perms = re.findall(r'android\.permission\.\S+', sh(f'dumpsys package {P}')); ok(
 
 print(sh(f"am start -W -a android.intent.action.VIEW -d '{LINK}' {P}/.MainActivity")); attach(); print('WebView', js('navigator.userAgent'))
 ok("a friend's link asks who I am", has('[data-iam]'), [js('Android.link()'), js('dlg.textContent')]); shot('who')
-sh('cmd uimode night yes'); time.sleep(3); ok('the question survives a change to dark mode', has('[data-iam]')); sh('cmd uimode night no'); time.sleep(3)
+light = lambda: js("matchMedia('(prefers-color-scheme: light)').matches")
+sh('cmd uimode night yes'); time.sleep(3); ok('the question survives a change to dark mode', has('[data-iam]')); ok('the page hears about dark mode', light() is False, light())
+sh('cmd uimode night no'); time.sleep(3); ok('and about light mode', light() is True, light())
+js('window.old=1'); sh('settings put system font_scale 1.15'); time.sleep(5); attach()
+ok('the phone started the screen again', js('window.old') is None); ok('the question is still there', has('[data-iam]'), js('Android.link()'))
+sh('settings put system font_scale 1.0'); time.sleep(5); attach()
 js("[...document.querySelectorAll('[data-iam]')].find(b=>b.textContent.includes('Deepak')).click()"); ok('the group is there', has('.pay') and js("$('#ttl').textContent") == 'Goa trip'); ok('Deepak pays Arun 1,800', '1,800' in js("document.querySelector('.pay').textContent"), js("document.querySelector('.pay').textContent")); time.sleep(1); shot('settle')
 click('[data-qr]'); ok('QR code', has('.qr svg')); time.sleep(1); shot('qr'); click('[data-copy]'); time.sleep(1); ok('no payment app on this phone is explained', js("(()=>{const r=Android.openUpi('upi://pay?pa=arun@okbank&am=1.00');return typeof r==='boolean'})()")); ok('only payment links go out', js("Android.openUpi('https://example.com')") is False); time.sleep(2); sh('input keyevent 4') if P not in top() else None; time.sleep(1); js('closeD()')
 
